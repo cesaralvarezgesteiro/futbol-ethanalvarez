@@ -1,0 +1,36 @@
+﻿name: Actualizar estadisticas de Ethan cada semana
+
+on:
+  schedule:
+    - cron: '0 8 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-stats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sincronizar minutos y partidos desde Preferente.eu
+        run: node scripts/sync-ethan-stats.mjs
+
+      - name: Commit y push si hay cambios
+        run: |
+          git config user.name "Ethan Stats Bot"
+          git config user.email "bot@ethanalvarez.top"
+          if [[ -n $(git status --porcelain index.html) ]]; then
+            git add index.html
+            git commit -m "chore(stats): actualizar minutos y partidos de Ethan"
+            git push
+          else
+            echo "Sin cambios en las estadisticas."
+          fi
