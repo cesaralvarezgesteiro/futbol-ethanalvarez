@@ -9,7 +9,7 @@ if (!res.ok) {
 const html = await res.text();
 
 const strip = (s) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-const num = (s) => Number.parseInt(String(s).replace(/[^\d]/g, ''), 10);
+const firstNum = (s) => Number.parseInt((String(s).match(/\d[\d.]*/) || ['0'])[0].replace(/\./g, ''), 10);
 const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 const curRow = html.match(/<tr[^>]*>\s*<td[^>]*>\s*2026-2027[\s\S]*?<\/tr>/i)?.[0];
@@ -23,24 +23,22 @@ if (!curRow || !totRow) {
 const curTds = [...curRow.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => strip(m[1]));
 const totTds = [...totRow.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => strip(m[1]));
 
-// 2026-2027 columns: [season, age, pos, club, comp, role, pc, pj, pt, min, goals, ...]
 const cur = {
-  pc: num(curTds[6]),
-  pj: num(curTds[7]),
-  pt: num(curTds[8]),
-  min: num(curTds[9]),
-  goals: num(curTds[10]),
+  pc: firstNum(curTds[6]),
+  pj: firstNum(curTds[7]),
+  pt: firstNum(curTds[8]),
+  min: firstNum(curTds[9]),
+  goals: firstNum(curTds[10]),
 };
-// Total Carrera columns: [label(colspan), pc, pj, pt, min, goals, ...]
 const tot = {
-  pc: num(totTds[1]),
-  pj: num(totTds[2]),
-  pt: num(totTds[3]),
-  min: num(totTds[4]),
-  goals: num(totTds[5]),
+  pc: firstNum(totTds[1]),
+  pj: firstNum(totTds[2]),
+  pt: firstNum(totTds[3]),
+  min: firstNum(totTds[4]),
+  goals: firstNum(totTds[5]),
 };
 
-if (!cur.pj || !tot.pj || !tot.min) {
+if (!cur.pj || !tot.pj || !tot.min || cur.min > 5000) {
   console.log('Parsed invalid numbers:', { cur, tot });
   process.exit(0);
 }
